@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -45,6 +46,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("text", help="print current public text")
     p.add_argument("--root", required=True)
+    p.add_argument(
+        "--as-of",
+        dest="as_of",
+        help="simulated retention time for a guarded archival workspace",
+    )
+    p.add_argument(
+        "--archive-token",
+        dest="archive_token",
+        help="ticket for a retention-guarded workspace; defaults to COLLAB_ARCHIVE_TOKEN",
+    )
 
     p = sub.add_parser("edit", help="make a public edit or a museum mixed edit")
     p.add_argument("--root", required=True)
@@ -110,6 +121,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+
+    # The archival control plane is a separate subcommand family, but it is
+    # exposed through the same application entry point as the collaboration CLI.
+    if argv and argv[0] == "archive":
+        from .archive import archive_main
+
+        return archive_main(list(argv[1:]))
+
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -148,6 +169,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             }
         )
         return 0
+
+    if args.command == "text" and (Path(args.root) / "retention-guard.json").exists():
+        from .archive import guarded_text
+
+        token = args.archive_token or os.environ.get("COLLAB_ARCHIVE_TOKEN")
+        return guarded_text(args.root, token, args.as_of)
 
     ws = Workspace(args.root)
 

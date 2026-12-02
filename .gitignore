@@ -3,3 +3,7 @@ __pycache__/
 /demo-run/
 /cli-run/
 /demo-run-cli.json
+/archive-drill/
+/archive-drill.console.json
+/archive-drill-run.json
+/archive-drill-run.err
